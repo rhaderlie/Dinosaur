@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartoon Snake Adventure</title>
+
+<style>
+body{
+    margin:0;
+    background:linear-gradient(#87ceeb,#bde9ff);
+    font-family:Trebuchet MS,sans-serif;
+    text-align:center;
+}
+
+h1{
+    color:#0b4f6c;
+    text-shadow:2px 2px white;
+    margin:10px;
+}
+
+#info{
+    font-size:24px;
+    font-weight:bold;
+    color:#0b4f6c;
+    margin-bottom:10px;
+}
+
+canvas{
+    background:#90e06a;
+    border:6px solid #4f8f2f;
+    border-radius:20px;
+    box-shadow:0 0 20px rgba(0,0,0,.25);
+}
+
+button{
+    margin-top:10px;
+    padding:10px 20px;
+    font-size:18px;
+    font-weight:bold;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    background:#ffb703;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+</style>
+</head>
+<body>
+
+<h1>🐍 Cartoon Snake Adventure</h1>
+<div id="info">Score: 0</div>
+
+<canvas id="game" width="600" height="600"></canvas>
+
+<br>
+<button onclick="startGame()">Restart</button>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const BOARD = 10;
+const GRID = canvas.width / BOARD;
+
+let snake;
+let direction;
+let nextDirection;
+let apple;
+let speedPads;
+let enemy;
+let score;
+let boostUntil;
+let gameOver;
+let loop;
+
+const NORMAL_SPEED = 130;
+const BOOST_SPEED = 65;
+
+let lastEnemyMove = 0;
+const ENEMY_MOVE_DELAY = 130;
+
+function randomCell(){
+    return {
+        x: Math.floor(Math.random()*BOARD),
+        y: Math.floor(Math.random()*BOARD)
+    };
+}
+
+function placeApple(){
+
+    do{
+        apple = randomCell();
+    }
+    while(
+        snake.some(s=>s.x===apple.x && s.y===apple.y)
+    );
+}
+
+function placeSpeedPads(){
+
+    speedPads = [];
+
+    while(speedPads.length < 6){
+
+        const pad = randomCell();
+
+        if(
+            pad.x !== apple.x ||
+            pad.y !== apple.y
+        ){
+            speedPads.push(pad);
+        }
+    }
+}
+
+function createEnemy(){
+
+    enemy = {
+    x: BOARD - 4,
+    y: 4
+};
+}
+
+function startGame(){
+
+    clearTimeout(loop);
+
+   snake = [
+    {x:5,y:5},
+    {x:4,y:5},
+    {x:3,y:5}
+];
+
+    direction = {x:1,y:0};
+    nextDirection = {x:1,y:0};
+
+    score = 0;
+    boostUntil = 0;
+    gameOver = false;
+
+    placeApple();
+    placeSpeedPads();
+    createEnemy();
+
+    lastEnemyMove = Date.now();
+
+    document.getElementById("info").innerText =
+        "Score: 0";
+
+    update();
+}
+
+function createEnemy(){
+
+    enemy = {
+        x: BOARD - 4,
+        y: 4,
+
+        dx: -1,
+        dy: 1
+    };
+}
+
+function moveEnemy(){
+
+    enemy.x += enemy.dx;
+    enemy.y += enemy.dy;
+
+    // Bounce off left/right walls
+    if(enemy.x <= 0){
+        enemy.x = 0;
+        enemy.dx = 1;
+    }
+
+    if(enemy.x >= BOARD - 1){
+        enemy.x = BOARD - 1;
+        enemy.dx = -1;
+    }
+
+    // Bounce off top/bottom walls
+    if(enemy.y <= 0){
+        enemy.y = 0;
+        enemy.dy = 1;
+    }
+
+    if(enemy.y >= BOARD - 1){
+        enemy.y = BOARD - 1;
+        enemy.dy = -1;
+    }
+}
+
+function drawGrass(){
+
+    for(let x=0;x<BOARD;x++){
+
+        for(let y=0;y<BOARD;y++){
+
+            ctx.fillStyle =
+                (x+y)%2===0
+                ? "#90e06a"
+                : "#84d75d";
+
+            ctx.fillRect(
+                x*GRID,
+                y*GRID,
+                GRID,
+                GRID
+            );
+        }
+    }
+}
+
+function drawApple(){
+
+    const x = apple.x*GRID + 10;
+    const y = apple.y*GRID + 10;
+
+    ctx.fillStyle="#ff3b30";
+
+    ctx.beginPath();
+    ctx.arc(x,y,8,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.strokeStyle="#2f6d22";
+    ctx.lineWidth=2;
+
+    ctx.beginPath();
+    ctx.moveTo(x,y-8);
+    ctx.lineTo(x+2,y-14);
+    ctx.stroke();
+
+    ctx.fillStyle="#32cd32";
+
+    ctx.beginPath();
+    ctx.ellipse(x+4,y-12,4,2,0,0,Math.PI*2);
+    ctx.fill();
+}
+
+function drawSpeedPads(){
+
+    speedPads.forEach(pad=>{
+
+        const x = pad.x*GRID;
+        const y = pad.y*GRID;
+
+        ctx.fillStyle="#ffd60a";
+
+        ctx.beginPath();
+        ctx.arc(x+10,y+10,8,0,Math.PI*2);
+        ctx.fill();
+
+        ctx.fillStyle="#fff5b8";
+
+        ctx.beginPath();
+        ctx.arc(x+10,y+10,4,0,Math.PI*2);
+        ctx.fill();
+    });
+}
+
+function drawEnemy(){
+
+    const x = enemy.x*GRID;
+    const y = enemy.y*GRID;
+
+    ctx.fillStyle="#8a2be2";
+
+    ctx.beginPath();
+    ctx.arc(x+10,y+10,9,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="white";
+
+    ctx.beginPath();
+    ctx.arc(x+6,y+7,2,0,Math.PI*2);
+    ctx.arc(x+14,y+7,2,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.strokeStyle="white";
+    ctx.lineWidth=2;
+
+    ctx.beginPath();
+    ctx.arc(x+10,y+12,4,0,Math.PI);
+    ctx.stroke();
+}
+
+function drawSnake(){
+
+    snake.forEach((segment,index)=>{
+
+        const x = segment.x*GRID;
+        const y = segment.y*GRID;
+
+        ctx.fillStyle =
+            index===0
+            ? "#00ff88"
+            : "#00d96b";
+
+        ctx.beginPath();
+        ctx.arc(x+10,y+10,9,0,Math.PI*2);
+        ctx.fill();
+
+        if(index===0){
+
+            ctx.fillStyle="white";
+
+            ctx.beginPath();
+            ctx.arc(x+6,y+7,2,0,Math.PI*2);
+            ctx.arc(x+14,y+7,2,0,Math.PI*2);
+            ctx.fill();
+
+            ctx.strokeStyle="white";
+            ctx.lineWidth=2;
+
+            ctx.beginPath();
+            ctx.arc(x+10,y+12,4,0,Math.PI);
+            ctx.stroke();
+        }
+    });
+}
+
+function draw(){
+
+    drawGrass();
+    drawApple();
+    drawSpeedPads();
+    drawEnemy();
+    drawSnake();
+}
+
+function endGame(){
+
+    gameOver = true;
+
+    document.getElementById("info").innerText =
+        "💀 Game Over! Score: " + score;
+}
+
+function update(){
+
+    if(gameOver) return;
+
+    direction = nextDirection;
+
+    const head = {
+        x: snake[0].x + direction.x,
+        y: snake[0].y + direction.y
+    };
+
+    if(
+        head.x < 0 ||
+        head.y < 0 ||
+        head.x >= BOARD ||
+        head.y >= BOARD
+    ){
+        endGame();
+        return;
+    }
+
+    for(const part of snake){
+
+        if(
+            part.x===head.x &&
+            part.y===head.y
+        ){
+            endGame();
+            return;
+        }
+    }
+
+    snake.unshift(head);
+
+    if(
+        head.x===apple.x &&
+        head.y===apple.y
+    ){
+
+        score++;
+
+        document.getElementById("info").innerText =
+            "Score: " + score;
+
+        placeApple();
+        placeSpeedPads();
+
+    }else{
+        snake.pop();
+    }
+
+    for(const pad of speedPads){
+
+        if(
+            head.x===pad.x &&
+            head.y===pad.y
+        ){
+            boostUntil =
+                Date.now() + 3000;
+        }
+    }
+
+    if(
+        Date.now() - lastEnemyMove >
+        ENEMY_MOVE_DELAY
+    ){
+        moveEnemy();
+        lastEnemyMove = Date.now();
+    }
+
+    if(
+        enemy.x===head.x &&
+        enemy.y===head.y
+    ){
+        endGame();
+        return;
+    }
+
+    for(const part of snake){
+
+        if(
+            enemy.x===part.x &&
+            enemy.y===part.y
+        ){
+            endGame();
+            return;
+        }
+    }
+
+    draw();
+
+    const speed =
+        Date.now() < boostUntil
+        ? BOOST_SPEED
+        : NORMAL_SPEED;
+
+    loop = setTimeout(update,speed);
+}
+
+document.addEventListener("keydown",e=>{
+
+    switch(e.key){
+
+        case "ArrowUp":
+        case "w":
+        case "W":
+            if(direction.y!==1)
+                nextDirection={x:0,y:-1};
+            break;
+
+        case "ArrowDown":
+        case "s":
+        case "S":
+            if(direction.y!==-1)
+                nextDirection={x:0,y:1};
+            break;
+
+        case "ArrowLeft":
+        case "a":
+        case "A":
+            if(direction.x!==1)
+                nextDirection={x:-1,y:0};
+            break;
+
+        case "ArrowRight":
+        case "d":
+        case "D":
+            if(direction.x!==-1)
+                nextDirection={x:1,y:0};
+            break;
+    }
+});
+
+startGame();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+body{
+    color:purple;
+    font-family:'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+background-color:aqua;
+text-align: center;
+}
+h1{
+text-align: center;
+font-size: 60px;
+color:brown;
+font-weight: 400;
+}
+
+h2{
+color:burlywood;
+background-color:blueviolet;
+margin:24 px 16 px 100 px 16 px;
+border:3px solid black;
+padding: 12px;
+}
+
+h3{
+    font-weight:bold;
+    font-style: italic;
+    text-decoration: underline;
+color:coral;
+
+background-color: darkslateblue;
+margin: 15px;
+border: 3px solid salmon;
+padding: 12px
+
+}
+
+.pinkclass{
+    color:black;
+    background-color: salmon;
+}
+
+#top{
+    text-decoration: underline;
+    color:crimson;
+    font-style: italic;
+}
